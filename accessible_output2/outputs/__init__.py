@@ -29,6 +29,7 @@ if platform.system() == "Windows":
     from . import dolphin
     from . import pc_talker
     from . import zdsr
+    from . import dsr
 
     # import sapi4
 

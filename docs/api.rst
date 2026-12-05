@@ -18,6 +18,13 @@ Developer Interface
     :members:
 
 
+`accessible_output2.outputs.dsr`
+================================
+
+.. automodule:: accessible_output2.outputs.dsr
+    :members:
+
+
 `accessible_output2.outputs.e_speak`
 ====================================
 

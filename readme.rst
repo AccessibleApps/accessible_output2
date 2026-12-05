@@ -25,6 +25,7 @@ Speech:
 - Supernova and other Dolphin products
 - PC Talker
 - ZDSR
+- DSR
 - Microsoft Speech API
 
 
@@ -35,4 +36,5 @@ Braille:
 - Window Eyes
 - System Access
 - Supernova and other Dolphin products
+- DSR
 
