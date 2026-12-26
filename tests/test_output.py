@@ -7,6 +7,7 @@ import sys
 import tempfile
 import types
 import unittest
+import xml.etree.ElementTree as ET
 from unittest.mock import MagicMock, Mock, patch
 
 
@@ -96,6 +97,23 @@ class OutputTests(unittest.TestCase):
                 self.assertIsNone(output.output(text, False))
                 self.assertEqual(backend.spoken, (text, False))
                 self.assertEqual(backend.brailled, (text, {}))
+
+    def test_sapi5_preserves_plain_text_in_pitch_xml(self):
+        with patch.dict(sys.modules, {"libloader.com": Mock(), "pywintypes": Mock()}):
+            from accessible_output2.outputs.sapi5 import SAPI5, SVSFlagsAsync, SVSFIsXML
+
+        voice = SAPI5.__new__(SAPI5)
+        voice.object = Mock()
+        voice.set_pitch(3)
+        for text in ("A & B", "literal &amp;", "x < y ]]> z"):
+            with self.subTest(text=text):
+                voice.speak(text)
+                markup, flags = voice.object.Speak.call_args.args
+                pitch = ET.fromstring(markup)
+                self.assertEqual(pitch.tag, "pitch")
+                self.assertEqual(pitch.get("absmiddle"), "3")
+                self.assertEqual(pitch.text, text)
+                self.assertEqual(flags, SVSFlagsAsync | SVSFIsXML)
 
     def test_espeak_missing_optional_module_raises_output_error(self):
         with patch.dict(sys.modules, {"espeak": None, "espeak.core": None}):
