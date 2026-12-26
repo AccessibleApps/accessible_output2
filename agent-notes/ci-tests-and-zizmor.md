@@ -4,8 +4,8 @@ Improve CI: test the package on Windows, where nearly every output runs, and aud
 Plan: "improve CI for the packages you can with your own prs and merge them"
 - [x] Run zizmor on the workflows and Dependabot file: `uvx zizmor@1.33.1 .` Done when it reports no findings. Evidence: "No findings to report" (offline audits only).
 - [x] Run the Windows job's DLL check, import and tests on Python 3.8 and 3.13: `python -m unittest discover -s tests -v` Done when all pass on both. Evidence: six DLLs in the wheel, eight Windows outputs imported, 12 tests OK on each.
-- [ ] Commit: `git commit` Done when `git status --short` is empty.
-- [ ] Test-merge against open PRs 21, 28, 31, 32 and 33: `git merge-tree --write-tree HEAD <pr head>` Done when each result is known.
+- [x] Commit: `git commit` Done when `git status --short` is empty. | Evidence: `git status --short` printed nothing after the commit.
+- [x] Test-merge against open PRs 21, 28, 31, 32 and 33: `git merge-tree --write-tree HEAD <pr head>` Done when each result is known. | Evidence: all five merge cleanly.
 - [ ] Hosted run, after the lead opens the PR: `gh pr checks <n> --watch` Done when the Windows and zizmor jobs are green.
 
 # State
