@@ -1,5 +1,6 @@
 from __future__ import absolute_import
 from collections import OrderedDict
+from xml.sax.saxutils import escape
 from libloader.com import load_com
 from .base import Output, OutputError
 import pywintypes
@@ -87,7 +88,7 @@ class SAPI5(Output):
         # We need to do the pitch in XML here
         textOutput = '<pitch absmiddle="%d">%s</pitch>' % (
             round(self._pitch),
-            text.replace("<", "&lt;"),
+            escape(text),
         )
         self.object.Speak(textOutput, SVSFlagsAsync | SVSFIsXML)
 
