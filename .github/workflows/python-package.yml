@@ -4,7 +4,6 @@ on:
   push:
     branches: [ "master" ]
   pull_request:
-    branches: [ "master" ]
 
 permissions:
   contents: read
@@ -47,6 +46,65 @@ jobs:
       run: uv run --no-project python -m unittest discover -s tests -v
     - name: Build package
       run: uv build
+
+  workflow-audit:
+    name: Workflow audit (zizmor)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+    - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+      with:
+        advanced-security: false
+
+  windows:
+    name: Windows package and offline tests (${{ matrix.python-version }})
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.8", "3.13"]
+    env:
+      PYTHON_VERSION: ${{ matrix.python-version }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+    - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      with:
+        version: "0.8.8"
+        python-version: ${{ matrix.python-version }}
+        enable-cache: false
+    - name: Build distributions and install the wheel's declared dependencies
+      run: |
+        uv build
+        uv venv --python "$PYTHON_VERSION"
+        uv pip install dist/*.whl
+        uv pip check
+        uv pip list
+    - name: Require every bundled DLL in the wheel
+      run: |
+        .venv/Scripts/python.exe - <<'PY'
+        import glob, os, zipfile
+        dlls = {"accessible_output2/lib/" + os.path.basename(path) for path in glob.glob("accessible_output2/lib/*.dll")}
+        assert dlls, "no DLLs in the checkout"
+        wheel, = glob.glob("dist/*.whl")
+        missing = dlls - set(zipfile.ZipFile(wheel).namelist())
+        assert not missing, "missing from the wheel: %s" % sorted(missing)
+        print(sorted(dlls))
+        PY
+    - name: Import installed Windows outputs without speaking
+      working-directory: ${{ runner.temp }}
+      run: |
+        "$GITHUB_WORKSPACE/.venv/Scripts/python.exe" -c "import sys, accessible_output2, accessible_output2.outputs; print(sys.version, accessible_output2.__file__, [c.__name__ for c in accessible_output2.get_output_classes()])"
+    - name: Run controlled dispatch tests without native speech
+      run: .venv/Scripts/python.exe -m unittest discover -s tests -v
 
   macos:
     name: macOS package and offline tests (${{ matrix.python-version }}, ${{ matrix.os }})
