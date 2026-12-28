@@ -7,7 +7,7 @@ import sys
 import tempfile
 import types
 import unittest
-from unittest.mock import MagicMock, Mock, patch
+from unittest.mock import MagicMock, Mock, call, patch
 
 
 class OutputTests(unittest.TestCase):
@@ -25,7 +25,7 @@ class OutputTests(unittest.TestCase):
         modules.start()
         self.addCleanup(modules.stop)
         self.package = package
-        for name in ("base", "auto", "e_speak", "zdsr"):
+        for name in ("base", "auto", "e_speak", "zdsr", "dsr"):
             fullname = "accessible_output2.outputs." + name
             spec = importlib.util.spec_from_file_location(
                 fullname, source / "outputs" / (name + ".py"))
@@ -149,6 +149,36 @@ class OutputTests(unittest.TestCase):
         output.lib.GetSpeakState.return_value = 3
         self.assertTrue(output.is_active())
         output.lib.InitTTS.assert_called_once_with(0, "", True)
+
+    def dsr_output(self):
+        load_library = Mock(return_value=MagicMock())
+        with patch.object(self.base, "load_library", load_library):
+            output = self.dsr.DSR()
+        load_library.assert_called_once_with(
+            output.lib32 if output.is_32bit else output.lib64, cdll=False)
+        return output
+
+    def test_dsr_dlls_are_bundled(self):
+        lib = Path(__file__).resolve().parents[1] / "accessible_output2" / "lib"
+        for name in (self.dsr.DSR.lib32, self.dsr.DSR.lib64):
+            with self.subTest(name=name):
+                self.assertTrue((lib / name).is_file())
+
+    def test_dsr_is_active_only_while_dsr_runs(self):
+        output = self.dsr_output()
+        output.lib.dsrController_testIfRunning.return_value = 0
+        self.assertTrue(output.is_active())
+        # DSR_ERROR_NOT_RUNNING
+        output.lib.dsrController_testIfRunning.return_value = 1062
+        self.assertFalse(output.is_active())
+
+    def test_dsr_speak_passes_interrupt_to_speak_text(self):
+        output = self.dsr_output()
+        output.speak("message", interrupt=True)
+        output.speak("other")
+        output.lib.dsrController_speakText.assert_has_calls(
+            [call("message", 1), call("other", 0)])
+        output.lib.dsrController_cancelSpeech.assert_not_called()
 
 
 if __name__ == "__main__":
